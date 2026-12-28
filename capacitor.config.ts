@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.technovahub.novora",
-  appName: "Novora",
+  appName: "HRNova",
   webDir: "dist",
   backgroundColor: "#080711",
   server: {

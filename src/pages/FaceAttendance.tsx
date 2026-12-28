@@ -59,9 +59,9 @@ export default function FaceAttendance() {
     finally{setBusy(false);}
   };
 
-  if(!apiConfigured)return <div><PageHeader title="Face Attendance" subtitle="Live Novora backend is required."/><Card><p>Biometric operations are disabled in browser-only demo mode. Set VITE_API_URL to the local Novora API.</p></Card></div>;
+  if(!apiConfigured)return <div><PageHeader title="Face Attendance" subtitle="Live HRNova backend is required."/><Card><p>Biometric operations are disabled in browser-only demo mode. Set VITE_API_URL to the local HRNova API.</p></Card></div>;
   return <div>
-    <PageHeader title="Face Attendance" subtitle="Verify an employee, then record attendance in Novora." />
+    <PageHeader title="Face Attendance" subtitle="Verify an employee, then record attendance in HRNova." />
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(340px,.9fr)]">
       <Card>
         <div className="grid gap-4 sm:grid-cols-2">

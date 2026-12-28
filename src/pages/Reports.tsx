@@ -56,7 +56,7 @@ export default function Reports() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "novora-financial-report.csv";
+    a.download = "HRNova-financial-report.csv";
     a.click();
     URL.revokeObjectURL(url);
   };

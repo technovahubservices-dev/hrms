@@ -398,14 +398,15 @@ route(
     if (req.params.format === "xlsx") {
       const book = new ExcelJS.Workbook(),
         sheet = book.addWorksheet("Employees");
+      book.creator = "HRNova";
       sheet.addRows(data);
       sheet.columns.forEach((x) => (x.width = 24));
       sheet.getRow(1).font = { bold: true };
       res
-        .attachment("employees.xlsx")
+        .attachment("HRNova-employees.xlsx")
         .send(Buffer.from(await book.xlsx.writeBuffer()));
     } else
-      res.attachment("employees.csv").send(
+      res.attachment("HRNova-employees.csv").send(
         "\uFEFF" +
           data
             .map((r) =>
@@ -1017,7 +1018,7 @@ route(
     const bytes = await readPrivate(file, id);
     if (!photo) await audit(null, actor, id, "Document downloaded", { file });
     res.set("Content-Security-Policy", "default-src 'none'; sandbox");
-    if (!photo) res.attachment("Novora-" + file + "." + d.type.split("/")[1]);
+    if (!photo) res.attachment("HRNova-" + file + "." + d.type.split("/")[1]);
     res.type(d.type).send(bytes);
   },
 );

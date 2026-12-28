@@ -1,3 +1,4 @@
+import ProductLogo from "./ProductLogo";
 import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -53,20 +54,6 @@ const NAV: NavItem[] = [
   { to: "/settings", label: "Settings", icon: Settings, roles: ["admin", "manager", "employee"], group: "System" },
 ];
 
-function Brand() {
-  return (
-    <div className="flex items-center gap-2 px-2">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 font-extrabold text-white shadow-lift">
-        N
-      </div>
-      <div className="leading-tight">
-        <div className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Novora</div>
-        <div className="text-[10px] font-medium uppercase tracking-wider text-slate-400">HR &amp; Finance</div>
-      </div>
-    </div>
-  );
-}
-
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const { db } = useData();
@@ -116,8 +103,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const SidebarInner = (
     <div className="flex h-full flex-col gap-6 p-4">
-      <div className="pt-2">
-        <Brand />
+      <div className="flex justify-center pt-2">
+        <ProductLogo />
       </div>
       <nav className="flex-1 space-y-5 overflow-y-auto">
         {groups.map((g) => (

@@ -1,3 +1,4 @@
+import ProductLogo from "../components/ProductLogo";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, type Variants } from "framer-motion";
@@ -103,10 +104,10 @@ const STEPS = [
 ];
 
 const FAQS = [
-  { q: "Is Novora built for a specific company size?", a: "Novora scales from a lean 10-person team to a multi-department organization — the same modules, role-based views and dashboards adapt to your headcount." },
-  { q: "Can employees, managers and admins see different things?", a: "Yes. Novora ships with role-aware access out of the box — employees get self-service tools, managers get approvals and their team's data, and admins see everything." },
-  { q: "What happens if the backend is offline?", a: "Novora gracefully falls back to a local demo dataset so you can always explore the interface, then reconnects automatically once the API is back." },
-  { q: "Do I need to install anything?", a: "No — Novora runs entirely in the browser, and can also be installed as a PWA or wrapped for mobile via Capacitor." },
+  { q: "Is HRNova built for a specific company size?", a: "HRNova scales from a lean 10-person team to a multi-department organization — the same modules, role-based views and dashboards adapt to your headcount." },
+  { q: "Can employees, managers and admins see different things?", a: "Yes. HRNova ships with role-aware access out of the box — employees get self-service tools, managers get approvals and their team's data, and admins see everything." },
+  { q: "What happens if the backend is offline?", a: "HRNova gracefully falls back to a local demo dataset so you can always explore the interface, then reconnects automatically once the API is back." },
+  { q: "Do I need to install anything?", a: "No — HRNova runs entirely in the browser, and can also be installed as a PWA or wrapped for mobile via Capacitor." },
 ];
 
 function Navbar({ mobileOpen, setMobileOpen }: { mobileOpen: boolean; setMobileOpen: (v: boolean) => void }) {
@@ -114,11 +115,8 @@ function Navbar({ mobileOpen, setMobileOpen }: { mobileOpen: boolean; setMobileO
   return (
     <header className="glass sticky top-0 z-50 shadow-soft">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <a href="#top" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 font-extrabold text-white shadow-lift">
-            N
-          </div>
-          <span className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Novora</span>
+        <a href="#top" className="min-w-0 max-w-[156px]">
+          <ProductLogo />
         </a>
 
         <nav className="ml-6 hidden items-center gap-1 lg:flex">
@@ -187,7 +185,7 @@ function MockDashboard() {
         <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
         <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
         <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-        <span className="ml-3 text-xs font-medium text-slate-400">app.novora.io/dashboard</span>
+        <span className="ml-3 text-xs font-medium text-slate-400">HRNova / Dashboard</span>
       </div>
       <div className="grid grid-cols-3 gap-3 p-5">
         {[
@@ -307,12 +305,12 @@ export default function Landing() {
       {/* FEATURES */}
       <section id="product" className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <motion.span variants={fadeUp} className="eyebrow">What is Novora</motion.span>
+          <motion.span variants={fadeUp} className="eyebrow">What is HRNova</motion.span>
           <motion.h2 variants={fadeUp} className="font-display mt-4 text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
             Every HR &amp; Finance workflow, designed to feel effortless.
           </motion.h2>
           <motion.p variants={fadeUp} className="mt-4 text-slate-500 dark:text-slate-400">
-            Stop stitching together spreadsheets and disconnected tools. Novora brings your entire operational
+            Stop stitching together spreadsheets and disconnected tools. HRNova brings your entire operational
             backbone into one considered, cohesive experience.
           </motion.p>
         </Reveal>
@@ -445,8 +443,7 @@ export default function Landing() {
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-teal-500 text-sm font-extrabold text-white">N</div>
-                <span className="font-display font-extrabold text-slate-900 dark:text-white">Novora</span>
+                <ProductLogo />
               </div>
               <p className="mt-3 max-w-xs text-sm text-slate-500 dark:text-slate-400">
                 HR &amp; Finance on autopilot — a TechnovaHub product.
@@ -476,7 +473,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="mt-10 border-t border-slate-200 pt-6 text-xs text-slate-400 dark:border-white/10">
-            © 2026 Novora · A TechnovaHub product. All rights reserved.
+            © 2026 HRNova · A TechnovaHub product. All rights reserved.
           </div>
         </div>
       </footer>

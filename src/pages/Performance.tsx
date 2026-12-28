@@ -203,7 +203,7 @@ function usePerformance() {
     [busy, wait] = useState(false),
     [message, info] = useState("");
   const load = async () => {
-    if (!apiConfigured) throw Error("Connect Novora to the local API.");
+    if (!apiConfigured) throw Error("Connect HRNova to the local API.");
     set(await req(api));
   };
   async function run(fn, msg = "") {
@@ -1189,7 +1189,7 @@ function Review({ r, ctx }) {
               run(() =>
                 file(
                   "/reviews/" + encodeURIComponent(r.id) + "/pdf",
-                  "Appraisal.pdf",
+                  "HRNova-appraisal.pdf",
                 ),
               )
             }
@@ -1810,7 +1810,7 @@ export default function Performance() {
     run(() =>
       file(
         "/reports/" + ext + "?" + new URLSearchParams({ ...q, report }),
-        report + "." + ext,
+        "HRNova-" + report + "." + ext,
       ),
     );
   return (

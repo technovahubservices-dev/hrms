@@ -580,7 +580,7 @@ function Item({ r, data, post, download, preview = false, slip = false }) {
             onClick={() =>
               download(
                 "pdf/" + encodeURIComponent(r.id),
-                "Novora-" + r.period + "-" + p.id + ".pdf",
+                "HRNova-" + r.period + "-" + p.id + ".pdf",
               )
             }
           >
@@ -607,7 +607,7 @@ export default function Payroll() {
     [sheet, report] = useState("Payroll");
   const load = async () => {
     if (!apiConfigured)
-      throw Error("Connect to the Novora API to use Payroll.");
+      throw Error("Connect to the HRNova API to use Payroll.");
     set(await req("/api/payroll"));
   };
   async function task(fn) {
@@ -883,7 +883,7 @@ export default function Payroll() {
                 <button
                   className="btn-ghost"
                   onClick={() =>
-                    download("export/csv?" + params, sheet + ".csv")
+                    download("export/csv?" + params, "HRNova-" + sheet + ".csv")
                   }
                 >
                   Export CSV
@@ -891,7 +891,7 @@ export default function Payroll() {
                 <button
                   className="btn-primary"
                   onClick={() =>
-                    download("export/xlsx?" + params, "Novora-payroll.xlsx")
+                    download("export/xlsx?" + params, "HRNova-payroll.xlsx")
                   }
                 >
                   Excel workbook

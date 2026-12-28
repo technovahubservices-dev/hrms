@@ -242,7 +242,7 @@ function usePeople() {
   const load = async (id = "") => {
     const request = ++latestLoad.current;
     if (!apiConfigured)
-      throw Error("Connect the Novora API to manage employees.");
+      throw Error("Connect the HRNova API to manage employees.");
     const [d, p] = await Promise.all([send(""), id ? send("/" + id) : null]);
     if (request !== latestLoad.current) return;
     set(d);
@@ -357,7 +357,7 @@ export default function Employees({ wizard = false }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ids: records.map((x) => x.id) }),
         },
-        "employees." + f,
+        "HRNova-employees." + f,
       ),
     );
   const actions = (x) => (
@@ -1432,7 +1432,7 @@ function SalaryInfo({ e, run, update }) {
                       run(() =>
                         payrollDownload(
                           "pdf/" + encodeURIComponent(x.id),
-                          "Novora-" + x.period + ".pdf",
+                          "HRNova-" + x.period + ".pdf",
                         ),
                       )
                     }
@@ -1830,7 +1830,7 @@ export function Activation() {
     <main className="mx-auto max-w-md p-6 pt-24">
       <Card className="space-y-4">
         <h1 className="text-xl font-bold text-brand-600">
-          Novora · Activate account
+          HRNova · Activate account
         </h1>
         {done ? (
           <Link to="/login">Account activated. Sign in</Link>

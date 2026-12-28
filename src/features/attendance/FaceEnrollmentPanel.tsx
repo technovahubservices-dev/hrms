@@ -79,7 +79,7 @@ export default function FaceEnrollmentPanel({ employeeId, employeeName, canManag
 
   useEffect(() => () => { stopCamera(stream.current); }, []);
 
-  if (!apiConfigured) return <div className="mt-5 rounded-xl border border-amber-300/50 bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">Face registration and attendance require the Novora backend. Browser demo mode is disabled for biometric data.</div>;
+  if (!apiConfigured) return <div className="mt-5 rounded-xl border border-amber-300/50 bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">Face registration and attendance require the HRNova backend. Browser demo mode is disabled for biometric data.</div>;
   if (!canManage) return null;
   return <section className="mt-6 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
     <div className="flex flex-wrap items-center justify-between gap-3">

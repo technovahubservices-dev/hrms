@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             persist(user.id);
             return { ok: true };
           } catch (e: any) {
-            return { ok: false, error: String(e?.message || "Novora backend is unavailable.") };
+            return { ok: false, error: String(e?.message || "HRNova backend is unavailable.") };
           }
         }
         return localLogin(email, password);
@@ -105,7 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             persist(user.id);
             return;
           } catch (e: any) {
-            throw new Error(String(e?.message || "Novora backend is unavailable."));
+            throw new Error(String(e?.message || "HRNova backend is unavailable."));
           }
         }
         const demo = db.employees.find((e) => e.email === creds.email);

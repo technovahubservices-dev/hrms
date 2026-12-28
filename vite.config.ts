@@ -8,10 +8,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg"],
+      includeAssets: ["hrnova-icon.png"],
       manifest: {
-        name: "Novora — HR & Finance on autopilot",
-        short_name: "Novora",
+        name: "HRNova | HR & Finance",
+        short_name: "HRNova",
         description: "HR & Finance automation for modern teams.",
         theme_color: "#080711",
         background_color: "#080711",

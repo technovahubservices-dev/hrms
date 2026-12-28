@@ -1,3 +1,4 @@
+import ProductLogo from "../components/ProductLogo";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -50,8 +51,7 @@ export default function Signup() {
         <div className="animate-glow-pulse pointer-events-none absolute -bottom-24 right-10 h-96 w-96 rounded-full bg-brand-500/25 blur-[110px] [animation-delay:2s]" />
 
         <Link to="/" className="relative flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-xl font-extrabold backdrop-blur">N</div>
-          <span className="font-display text-2xl font-extrabold">Novora</span>
+          <ProductLogo />
         </Link>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="relative">
@@ -70,24 +70,23 @@ export default function Signup() {
           </ul>
         </motion.div>
 
-        <div className="relative text-xs text-white/50">© 2026 Novora · A TechnovaHub product</div>
+        <div className="relative text-xs text-white/50">© 2026 HRNova · A TechnovaHub product</div>
       </div>
 
       {/* Right form */}
-      <div className="relative flex w-full items-center justify-center p-6 lg:w-1/2">
-        <Link to="/" className="absolute left-6 top-6 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-500 dark:text-slate-400">
+      <div className="flex w-full min-w-0 flex-col lg:w-1/2">
+        <Link to="/" className="m-6 flex items-center self-start gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-500 dark:text-slate-400">
           <ArrowLeft size={15} /> Back to home
         </Link>
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-sm"
+          className="mx-auto my-auto w-[calc(100%-3rem)] max-w-sm pb-6"
         >
           <div className="mb-6 lg:hidden">
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 font-extrabold text-white">N</div>
-              <span className="font-display text-xl font-extrabold">Novora</span>
+              <ProductLogo />
             </div>
           </div>
           <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Create your account</h2>

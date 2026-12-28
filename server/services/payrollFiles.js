@@ -9,7 +9,7 @@ export function pdf(res, r, policy) {
     a = s.attendance,
     c = r.legacy ? policy : s.policy;
   const doc = new PDFDocument({ size: "A4", margin: 40 });
-  res.type("application/pdf").attachment("Novora-" + r.period + ".pdf");
+  res.type("application/pdf").attachment("HRNova-" + r.period + ".pdf");
   doc.pipe(res);
   doc
     .rect(0, 0, 600, 105)
@@ -17,7 +17,7 @@ export function pdf(res, r, policy) {
     .fillColor("white")
     .font("Helvetica-Bold")
     .fontSize(22)
-    .text("Novora", 40, 28)
+    .text("HRNova", 40, 28)
     .fontSize(13)
     .text("PAYSLIP     " + r.period, 360, 32, { width: 190, align: "right" });
   doc
@@ -86,7 +86,7 @@ export function pdf(res, r, policy) {
     .font("Helvetica")
     .fontSize(9)
     .text(
-      "Generated from Novora payroll records. Payment status reflects manual entries.",
+      "Generated from HRNova payroll records. Payment status reflects manual entries.",
       40,
       y + 14,
     );
@@ -240,7 +240,7 @@ export async function exportReport(res, runs, structures, req) {
         .replaceAll('"', '""') +
       '"';
     res
-      .attachment(name + ".csv")
+      .attachment("HRNova-" + name + ".csv")
       .send(
         "\uFEFF" + data[name].map((r) => r.map(quote).join(",")).join("\r\n"),
       );
@@ -248,6 +248,7 @@ export async function exportReport(res, runs, structures, req) {
   }
   check(req.params.format === "xlsx", "Select CSV or Excel.");
   const book = new ExcelJS.Workbook();
+  book.creator = "HRNova";
   for (const [name, rows] of Object.entries(data)) {
     const sheet = book.addWorksheet(name, {
       views: [{ state: "frozen", ySplit: 1 }],
@@ -263,6 +264,6 @@ export async function exportReport(res, runs, structures, req) {
     sheet.getRow(1).font = { bold: true, color: { argb: "FF5842BD" } };
   }
   res
-    .attachment("Novora-payroll.xlsx")
+    .attachment("HRNova-payroll.xlsx")
     .send(Buffer.from(await book.xlsx.writeBuffer()));
 }

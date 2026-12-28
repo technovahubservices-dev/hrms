@@ -190,7 +190,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
   }, [db]);
 
-  if(loading)return <div className="p-8">Loading Novora...</div>;
+  if(loading)return <div className="p-8">Loading HRNova...</div>;
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 

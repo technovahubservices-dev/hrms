@@ -177,7 +177,7 @@ export async function report(res, data, q, format) {
         .replaceAll('"', '""') +
       '"';
     res
-      .attachment("Novora-" + q.report + ".csv")
+      .attachment("HRNova-" + q.report + ".csv")
       .send(
         "\uFEFF" + rows.map((row) => row.map(quote).join(",")).join("\r\n"),
       );
@@ -187,21 +187,22 @@ export async function report(res, data, q, format) {
     sheet = book.addWorksheet(q.report, {
       views: [{ state: "frozen", ySplit: 1 }],
     });
+  book.creator = "HRNova";
   sheet.addRows(rows);
   sheet.columns.forEach((c) => (c.width = 22));
   sheet.getRow(1).font = { bold: true, color: { argb: "FF6542B8" } };
   res
-    .attachment("Novora-" + q.report + ".xlsx")
+    .attachment("HRNova-" + q.report + ".xlsx")
     .send(Buffer.from(await book.xlsx.writeBuffer()));
 }
 export function printReview(res, r) {
   const pdf = new PDFDocument({ margin: 48, size: "A4" });
-  res.attachment("Novora-appraisal.pdf");
+  res.attachment("HRNova-appraisal.pdf");
   pdf.pipe(res);
   pdf
     .fillColor("#5b42bf")
     .fontSize(23)
-    .text("Novora   /   Performance appraisal")
+    .text("HRNova   /   Performance appraisal")
     .moveDown();
   pdf
     .fillColor("#27213f")

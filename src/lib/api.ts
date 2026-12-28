@@ -1,5 +1,5 @@
-// REST client for the Novora backend (server/). When VITE_API_URL is set the
-// app runs against the Novora API when VITE_API_URL is set; otherwise local demo mode is available.
+// REST client for the HRNova backend (server/). When VITE_API_URL is set the
+// app runs against the HRNova API when VITE_API_URL is set; otherwise local demo mode is available.
 import type { Database, AppNotification } from "./types";
 
 const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
@@ -88,23 +88,23 @@ export const api = {
   },
 
   attendanceGet<T>(path: string): Promise<T> {
-    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the HRNova backend; browser demo mode is disabled."));
     return req(`/api/attendance${path}`) as Promise<T>;
   },
   attendancePost<T>(path: string, body?: unknown): Promise<T> {
-    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the HRNova backend; browser demo mode is disabled."));
     return req(`/api/attendance${path}`, { method: "POST", body: JSON.stringify(body ?? {}) }) as Promise<T>;
   },
   attendancePut<T>(path: string, body: unknown): Promise<T> {
-    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the HRNova backend; browser demo mode is disabled."));
     return req(`/api/attendance${path}`, { method: "PUT", body: JSON.stringify(body) }) as Promise<T>;
   },
   attendancePatch<T>(path: string, body: unknown): Promise<T> {
-    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the HRNova backend; browser demo mode is disabled."));
     return req(`/api/attendance${path}`, { method: "PATCH", body: JSON.stringify(body) }) as Promise<T>;
   },
   attendanceDelete<T>(path: string): Promise<T> {
-    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the HRNova backend; browser demo mode is disabled."));
     return req(`/api/attendance${path}`, { method: "DELETE" }) as Promise<T>;
   },
 };

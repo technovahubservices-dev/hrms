@@ -19,7 +19,7 @@ function downloadInvoice(inv: Invoice, clientName: string) {
   th{background:#f8fafc;font-size:12px;text-transform:uppercase;color:#64748b}.r{text-align:right}
   .tot{margin-top:20px;margin-left:auto;width:260px}.tot div{display:flex;justify-content:space-between;padding:6px 0}
   .grand{font-size:20px;font-weight:800;color:#0bb89b;border-top:2px solid #0f172a;margin-top:6px;padding-top:10px}</style></head>
-  <body><div class="h"><div><div class="brand">Novora</div><div class="muted">A TechnovaHub product</div></div>
+  <body><div class="h"><div><div class="brand">HRNova</div><div class="muted">A TechnovaHub product</div></div>
   <div style="text-align:right"><div style="font-size:20px;font-weight:700">INVOICE</div><div class="muted">${inv.number}</div></div></div>
   <div style="margin-top:20px"><div class="muted">Billed to</div><div style="font-weight:600">${clientName}</div>
   <div class="muted">Issued ${shortDate(inv.issueDate)} · Due ${shortDate(inv.dueDate)}</div></div>

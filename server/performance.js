@@ -956,7 +956,7 @@ route("get", "/goals/:id/files/:file", async (c) => {
   ok(f, "Unknown attachment.", 404);
   const data = await readPrivate(f.id, g.id);
   c.res
-    .attachment("Novora-" + f.id + "." + f.type.split("/")[1])
+    .attachment("HRNova-" + f.id + "." + f.type.split("/")[1])
     .type(f.type)
     .send(data);
 });
