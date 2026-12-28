@@ -238,10 +238,13 @@ function usePeople() {
       wait(false);
     }
   }
+  const latestLoad = React.useRef(0);
   const load = async (id = "") => {
+    const request = ++latestLoad.current;
     if (!apiConfigured)
       throw Error("Connect the Novora API to manage employees.");
     const [d, p] = await Promise.all([send(""), id ? send("/" + id) : null]);
+    if (request !== latestLoad.current) return;
     set(d);
     detail(p);
   };
@@ -607,7 +610,7 @@ export default function Employees({ wizard = false }) {
                     <div>
                       <div className={hint + " mb-1"}>
                         {wizard
-                          ? x.pending + " pending · " + x.progress + "%"
+                          ? x.pending + " tasks pending · " + x.progress + "% of required tasks"
                           : x.enrolled
                             ? "Face registered"
                             : "No face registration"}
@@ -715,14 +718,20 @@ function Profile({
     all = data.employees,
     w = e.workflow;
   const [step, setStep] = useState(w?.step || 1),
+    [tasksDirty, setTasksDirty] = useState(false),
     [invite, setInvite] = useState(""),
     [version, bump] = useState(0);
   const path = "/" + e.id;
   const update = (fn, message = "Saved successfully.") =>
     run(async () => {
       await fn();
-      await Promise.all([load(e.id), reloadFromApi()]);
-      bump((n) => n + 1);
+      await Promise.all([
+        load(e.id).then(() => {
+          bump((n) => n + 1);
+          setTasksDirty(false);
+        }),
+        reloadFromApi(),
+      ]);
     }, message);
   const action = (section, fields) =>
     update(() => send(path, { ...fields, section }, "PATCH"));
@@ -839,6 +848,12 @@ function Profile({
     can("onboard") ? history : null,
     <PerformanceSummary employeeId={e.id}/>,
   ];
+  const reviewing = w?.status === "pending_verification";
+  const blockers = [
+    ...e.pending,
+    ...(tasksDirty ? ["Save task changes before submitting"] : []),
+    ...(reviewing && !can("lifecycle") ? ["Lifecycle permission is required to complete onboarding"] : []),
+  ];
   const wizardPanels = [
     basic,
     <>{employment}<PerformanceSummary employeeId={e.id} onboarding/></>,
@@ -856,13 +871,20 @@ function Profile({
         <p>
           {e.name} · {e.email} · {e.joinDate}
         </p>
-        <p className={hint}>
-          {e.pending.length
-            ? "Outstanding requirements: " + e.pending.join(", ")
-            : "All required checks complete."}
-        </p>
+        <div className={hint} aria-live="polite">
+          {blockers.length ? (
+            <>
+              Outstanding requirements
+              <ul className="list-disc pl-5">
+                {blockers.map((message, i) => <li key={i}>{message}</li>)}
+              </ul>
+            </>
+          ) : "All required checks complete."}
+        </div>
       </Card>
-      {tasks}
+      <fieldset disabled={reviewing && !e.pending.length} onChangeCapture={() => setTasksDirty(true)}>
+        {tasks}
+      </fieldset>
     </>,
   ];
   return (
@@ -885,9 +907,9 @@ function Profile({
         <div className="min-w-44 space-y-2">
           <Pill s={e.status} />
           <div className={hint}>
-            {e.phase ? label(e.phase) : "Checklist"} · {e.progress}%
+            {e.phase ? label(e.phase) : "Checklist"} · {e.completion ?? e.progress}%
           </div>
-          <Progress value={e.progress} />
+          <Progress value={e.completion ?? e.progress} />
         </div>
       </Card>
       {data.admin && e.accountLocked && e.status === "active" && (
@@ -932,7 +954,10 @@ function Profile({
                 <button
                   key={name}
                   className={step === i + 1 ? "btn-primary" : "btn-ghost"}
-                  onClick={() => setStep(i + 1)}
+                  onClick={() => {
+                    if (step !== i + 1) setTasksDirty(false);
+                    setStep(i + 1);
+                  }}
                 >
                   {i + 1}. {name}
                 </button>
@@ -952,22 +977,26 @@ function Profile({
                 <button
                   className="btn-ghost"
                   disabled={step === 1}
-                  onClick={() => setStep(step - 1)}
+                  onClick={() => {
+                    setTasksDirty(false);
+                    setStep(step - 1);
+                  }}
                 >
                   Back
                 </button>
                 {step < 8 ? (
                   <button
                     className="btn-primary"
-                    onClick={() =>
-                      update(async () => {
+                    onClick={() => {
+                      if (reviewing) return setStep(step + 1);
+                      return update(async () => {
                         await send(path + "/workflow", {
                           action: "save",
                           step: step + 1,
                         });
                         setStep(step + 1);
-                      })
-                    }
+                      });
+                    }}
                   >
                     Continue
                   </button>
@@ -975,7 +1004,7 @@ function Profile({
                   can("lifecycle") && (
                     <button
                       className="btn-primary"
-                      disabled={!!e.pending.length}
+                      disabled={!!blockers.length}
                       onClick={() =>
                         confirm(
                           "Complete onboarding and mark this employee active?",
@@ -988,7 +1017,7 @@ function Profile({
                 ) : (
                   <button
                     className="btn-primary"
-                    disabled={!!e.pending.length}
+                    disabled={!!blockers.length}
                     onClick={() => workflow("submit")}
                   >
                     Submit for verification
@@ -1308,7 +1337,7 @@ function Tasks({ e, all, can, workflow, step }) {
   if (!e.workflow) return null;
   return (
     <Card className="space-y-4">
-      <h3 className={title}>Onboarding tasks · {e.progress}%</h3>
+      <h3 className={title}>Required tasks · {e.progress}%</h3>
       <Progress value={e.progress} />
       <Field
         name="HR owner"
@@ -1330,7 +1359,7 @@ function Tasks({ e, all, can, workflow, step }) {
                 checked={!!t.done}
                 onChange={(ev) => patch({ done: ev.target.checked })}
               />
-              {t.label} {t.required ? "*" : ""}
+              {t.label} {t.required !== false ? "*" : ""}
             </label>
             <Field
               name="Responsible user"
@@ -1347,7 +1376,8 @@ function Tasks({ e, all, can, workflow, step }) {
           </div>
         );
       })}
-      {can("onboard") && ["draft", "in_progress"].includes(e.phase) && (
+      {can("onboard") && (["draft", "in_progress"].includes(e.phase) ||
+        (e.phase === "pending_verification" && e.pending.length > 0)) && (
         <>
           <Field
             name="Add required task"
@@ -1358,7 +1388,7 @@ function Tasks({ e, all, can, workflow, step }) {
             className="btn-primary"
             onClick={() => workflow("save", { ...f, step })}
           >
-            Save tasks
+            {e.phase === "pending_verification" ? "Save tasks and return to In Progress" : "Save tasks"}
           </button>
         </>
       )}

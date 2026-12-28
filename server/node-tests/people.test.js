@@ -12,6 +12,7 @@ import {
   personal,
   phone,
   progress,
+  onboardingReview,
   scope,
 } from "../services/people.js";
 import {
@@ -74,6 +75,50 @@ test("only required checklist items contribute to progress", () => {
     50,
   );
   assert.equal(progress([]), 0);
+});
+test("100% required tasks only means ready when all saved checks pass", () => {
+  const e = {
+    phone: "2025550101",
+    email: "qa@example.invalid",
+    name: "QA",
+    join_date: "2026-01-01",
+    department_id: "QA",
+    typeId: "type",
+    categoryId: "cat",
+    designationId: "role",
+    locationId: "site",
+    personalReviewed: true,
+    workflow: { status: "in_progress", accountReviewed: true },
+    onboarding: [
+      { label: "Orientation", done: true },
+      { required: false, done: false },
+    ],
+  };
+  const review = (
+    status = "verified",
+    shift = true,
+    salary = true,
+    owner = true,
+  ) =>
+    onboardingReview(
+      e,
+      [{ name: "Offer letter", status }],
+      shift,
+      salary,
+      owner,
+    );
+  assert.equal(progress(e.onboarding), 100);
+  for (const status of ["missing", "expired", "rejected", "under_review"]) {
+    assert.ok(review(status).completion < 100);
+    assert.deepEqual(review(status).pending, [
+      "Verify Offer letter (" + status.replaceAll("_", " ") + ")",
+    ]);
+  }
+  assert.equal(review("verified", false, false, false).pending.length, 3);
+  assert.deepEqual(review(), { completion: 100, pending: [] });
+  e.onboarding[0].done = false;
+  assert.deepEqual(review().pending, ["Complete task – Orientation"]);
+  assert.ok(review().completion < 100);
 });
 test("status transitions enforce completion and terminal states", () => {
   assert.throws(() =>

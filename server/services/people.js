@@ -160,11 +160,58 @@ export function assertManager(id, next, employees) {
     next = e.manager_id;
   }
 }
+export function onboardingReview(e, documents, shift, salary, activeOwner) {
+  const checks = [];
+  const check = (done, message) => checks.push({ done: !!done, message });
+  for (const [key, label] of Object.entries({
+    phone: "phone",
+    email: "official email",
+    name: "name",
+    join_date: "joining date",
+  }))
+    check(e[key], "Basic details – " + label);
+  for (const [key, label] of Object.entries({
+    department_id: "department",
+    typeId: "employment type",
+    categoryId: "category",
+    designationId: "designation",
+    locationId: "location",
+  }))
+    check(e[key], "Employment – " + label);
+  check(e.personalReviewed, "Save the personal and emergency details review");
+  for (const doc of documents)
+    check(
+      doc.status === "verified",
+      "Verify " + doc.name + " (" + doc.status.replaceAll("_", " ") + ")",
+    );
+  check(
+    salary,
+    "Save a salary revision effective on or before the joining date",
+  );
+  check(shift, "Assign an active shift");
+  check(
+    e.workflow.accountReviewed,
+    "An administrator must confirm the account role",
+  );
+  check(activeOwner, "Select an active HR owner and save tasks");
+  check(
+    e.workflow.status !== "draft",
+    "Save tasks to move the draft to In Progress",
+  );
+  for (const task of e.onboarding)
+    if (task.required !== false)
+      check(task.done === true, "Complete task – " + task.label);
+  return {
+    completion: progress(checks),
+    pending: checks.filter((x) => !x.done).map((x) => x.message),
+  };
+}
 export function progress(tasks = []) {
   const required = tasks.filter((x) => x.required !== false);
   return required.length
     ? Math.floor(
-        (100 * required.filter((x) => x.done).length) / required.length,
+        (100 * required.filter((x) => x.done === true).length) /
+          required.length,
       )
     : 0;
 }

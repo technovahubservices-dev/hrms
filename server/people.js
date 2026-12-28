@@ -15,6 +15,7 @@ import {
   assertManager,
   catalog,
   progress,
+  onboardingReview,
   allowed,
   lifecycle,
   scope,
@@ -206,7 +207,8 @@ function publicRow(e) {
     progress: progress(onboarding),
     phase: workflow?.status || (status === "onboarding" ? "draft" : ""),
     owner: workflow?.owner,
-    pending: onboarding.filter((t) => !t.done && t.required !== false).length,
+    pending: onboarding.filter((t) => t.done !== true && t.required !== false)
+      .length,
     overdue: ["cancelled", "completed"].includes(workflow?.status)
       ? 0
       : onboarding.filter((t) => !t.done && t.due && t.due < indiaDate())
@@ -490,37 +492,6 @@ const files = async (id, s = null) =>
   );
 const fileStatus = (d) =>
   d.expiry && d.expiry < indiaDate() ? "expired" : d.status;
-function review(e, docs, shift, salary) {
-  const pending = [];
-  if (!e.phone || !e.email || !e.name || !e.join_date)
-    pending.push("Basic details");
-  if (
-    !e.department_id ||
-    !e.typeId ||
-    !e.categoryId ||
-    !e.designationId ||
-    !e.locationId
-  )
-    pending.push("Employment details");
-  if (!e.personalReviewed)
-    pending.push("Personal and emergency details review");
-  if (
-    e.workflow.requiredDocuments.some(
-      (k) =>
-        !docs.some(
-          (d) =>
-            d.category === k && !d.replacedBy && fileStatus(d) === "verified",
-        ),
-    )
-  )
-    pending.push("Required documents");
-  if (!salary) pending.push("Salary revision");
-  if (!shift) pending.push("Active shift");
-  if (!e.workflow.accountReviewed) pending.push("Account and role review");
-  if (e.onboarding.some((t) => t.required && !t.done))
-    pending.push("Required tasks");
-  return pending;
-}
 async function readiness(e, s) {
   const docs = await files(e.id, s);
   const assigned = await one(
@@ -538,17 +509,34 @@ async function readiness(e, s) {
   const salary = await m.salary_structures
     .exists({ employeeId: e.id, effective: { $lte: e.join_date } })
     .session(s);
-  return {
-    docs,
-    shift: shift?.id,
-    salary: !!salary,
-    pending: e.workflow ? review(e, docs, shift, salary) : [],
-  };
+  const result = { docs, shift: shift?.id, salary: !!salary };
+  if (!e.workflow) return { ...result, pending: [] };
+  const owner =
+    e.workflow.owner &&
+    (await m.employees
+      .exists({ id: e.workflow.owner, status: "active" })
+      .session(s));
+  const categories = catalog(
+    await many(m.people_settings, { kind: "documents" }, s),
+    [],
+  ).documents;
+  const documents = e.workflow.requiredDocuments.map((id) => {
+    const statuses = docs
+      .filter((d) => d.category === id && !d.replacedBy)
+      .map(fileStatus);
+    return {
+      name: categories.find((c) => c.id === id)?.name || id,
+      status: statuses.includes("verified")
+        ? "verified"
+        : statuses[0] || "missing",
+    };
+  });
+  return { ...result, ...onboardingReview(e, documents, shift, salary, owner) };
 }
 route("get", "/:id", async ({ actor, can, user, id, e, self, admin }) => {
   const hr = can("onboard"),
     privateAccess = can("personal") || self;
-  const { docs, shift, salary, pending } = await readiness(e, null);
+  const { docs, shift, salary, pending, completion } = await readiness(e, null);
   const grants = await many(m.attendance_permissions, { employee_id: actor });
   const has = (k) => admin || grants.some((x) => x.permission === k);
   const payroll = await m.payroll_settings
@@ -604,6 +592,7 @@ route("get", "/:id", async ({ actor, can, user, id, e, self, admin }) => {
     workflow: hr || self ? e.workflow : undefined,
     tasks: hr || self ? e.onboarding : [],
     pending: hr ? pending : [],
+    completion: hr ? completion : undefined,
     bank:
       can("bank") && e.bankCipher
         ? mask(
@@ -881,24 +870,33 @@ route(
       "Select a wizard step.",
     );
     const staff = await many(m.employees, { status: "active" }, s, { id: 1 });
-    const responsible = (v) => {
+    const responsible = (v, label) => {
       ok(
         staff.some((x) => x.id === v),
-        "Choose an active owner and assignee.",
+        "Choose an active " + label + ".",
       );
       return v;
     };
-    const owner = responsible(b.owner || w.owner);
+    const owner = responsible(b.owner ?? w.owner, "HR owner");
     const tasks = e.onboarding.map((t) => {
       const item = b.tasks?.find((x) => x.id === t.id);
-      return item
-        ? {
-            ...t,
-            due: date(item.due),
-            assignee: responsible(item.assignee || owner),
-            done: item.done === true,
-          }
-        : t;
+      if (!item) return t;
+      let due;
+      try {
+        due = date(item.due);
+      } catch (error) {
+        if (error.status !== 422) throw error;
+        ok(false, "Invalid deadline for " + t.label + ".");
+      }
+      return {
+        ...t,
+        due,
+        assignee: responsible(
+          item.assignee || owner,
+          "assignee for " + t.label,
+        ),
+        done: item.done === true,
+      };
     });
     if (b.add)
       tasks.push({
