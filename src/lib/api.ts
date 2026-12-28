@@ -1,5 +1,5 @@
 // REST client for the Novora backend (server/). When VITE_API_URL is set the
-// app runs in LIVE mode against PostgreSQL; otherwise it stays in local demo mode.
+// app runs against the Novora API when VITE_API_URL is set; otherwise local demo mode is available.
 import type { Database, AppNotification } from "./types";
 
 const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
@@ -11,7 +11,7 @@ export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (t: string | null) =>
   t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
 
-async function req(path: string, options: RequestInit = {}) {
+export async function req(path: string, options: RequestInit = {}) {
   const res = await fetch(`${BASE}${path}`, {
     ...options,
     headers: {
@@ -32,6 +32,11 @@ async function req(path: string, options: RequestInit = {}) {
   return res.status === 204 ? null : res.json();
 }
 
+export async function payrollDownload(path:string,filename:string){
+ const r=await fetch(BASE+'/api/payroll/'+path,{headers:{Authorization:'Bearer '+getToken()}})
+ if(!r.ok)throw Error('Download failed. Check your permissions.')
+ const link=document.createElement('a');link.href=URL.createObjectURL(await r.blob());link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+}
 export const api = {
   configured: apiConfigured,
 
@@ -80,5 +85,26 @@ export const api = {
   },
   del(entity: string, id: string) {
     void req(`/api/${entity}/${id}`, { method: "DELETE" }).catch(() => {});
+  },
+
+  attendanceGet<T>(path: string): Promise<T> {
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    return req(`/api/attendance${path}`) as Promise<T>;
+  },
+  attendancePost<T>(path: string, body?: unknown): Promise<T> {
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    return req(`/api/attendance${path}`, { method: "POST", body: JSON.stringify(body ?? {}) }) as Promise<T>;
+  },
+  attendancePut<T>(path: string, body: unknown): Promise<T> {
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    return req(`/api/attendance${path}`, { method: "PUT", body: JSON.stringify(body) }) as Promise<T>;
+  },
+  attendancePatch<T>(path: string, body: unknown): Promise<T> {
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    return req(`/api/attendance${path}`, { method: "PATCH", body: JSON.stringify(body) }) as Promise<T>;
+  },
+  attendanceDelete<T>(path: string): Promise<T> {
+    if (!apiConfigured) return Promise.reject(new Error("Attendance requires the Novora backend; browser demo mode is disabled."));
+    return req(`/api/attendance${path}`, { method: "DELETE" }) as Promise<T>;
   },
 };

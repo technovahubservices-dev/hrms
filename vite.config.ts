@@ -26,7 +26,7 @@ export default defineConfig({
       },
     }),
   ],
-  server: { port: 5173, open: true },
+  server: { port: 5173, open: false, fs: {deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.private/**", "**/server/**"]} },
   test: {
     environment: "jsdom",
     globals: true,

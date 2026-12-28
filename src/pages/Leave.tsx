@@ -5,6 +5,8 @@ import { useAuth } from "../lib/auth";
 import { shortDate } from "../lib/format";
 import type { LeaveType } from "../lib/types";
 import { Card, PageHeader, Avatar, StatusBadge, Modal, Field, EmptyState } from "../components/ui";
+import { apiConfigured } from "../lib/api";
+import AttendanceHistoryPanel from "../features/attendance/AttendanceHistoryPanel";
 
 function daysBetween(a: string, b: string) {
   const d = (new Date(b).getTime() - new Date(a).getTime()) / 86400000;
@@ -130,6 +132,7 @@ export default function Leave() {
           )}
         </Card>
       ) : (
+        apiConfigured && user ? <AttendanceHistoryPanel user={user} /> :
         <Card className="!p-0 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

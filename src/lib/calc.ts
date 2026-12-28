@@ -1,5 +1,6 @@
 // Pure finance/HR calculations — unit tested in calc.test.ts
 
+// Legacy offline seed fixtures only. Live payroll is calculated by server/services/payroll.js.
 export function payslipFor(annualSalary: number) {
   const gross = Math.round(annualSalary / 12);
   const tax = Math.round(gross * 0.1);

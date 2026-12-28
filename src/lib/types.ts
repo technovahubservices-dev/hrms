@@ -1,6 +1,6 @@
 export type Role = "admin" | "manager" | "employee";
 
-export type EmployeeStatus = "active" | "onboarding" | "inactive";
+export type EmployeeStatus = "active" | "onboarding" | "inactive" | "on_leave" | "suspended" | "terminated" | "resigned";
 
 export interface Department {
   id: string;
@@ -69,6 +69,7 @@ export interface PayrollRun {
   period: string; // e.g. "2026-07"
   status: PayrollStatus;
   createdAt: string;
+  paidAt?: string;
   lines: PayslipLine[];
 }
 
@@ -158,6 +159,8 @@ export interface Database {
   leave: LeaveRequest[];
   attendance: AttendanceRecord[];
   payroll: PayrollRun[];
+  payrollReports?: boolean;
+  peopleAccess?: string[];
   reviews: PerformanceReview[];
   clients: Client[];
   invoices: Invoice[];

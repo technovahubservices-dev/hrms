@@ -23,3 +23,9 @@ android
 !.vscode/extensions.json
 npm-debug.log*
 *.tsbuildinfo
+
+server/.private/
+
+# TypeScript build output from vite.config.ts
+/vite.config.js
+/vite.config.d.ts

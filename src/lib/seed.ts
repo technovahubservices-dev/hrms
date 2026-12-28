@@ -1,3 +1,4 @@
+import {payslipFor} from "./calc";
 import type {
   Database,
   Employee,
@@ -124,11 +125,8 @@ function buildAttendance(): AttendanceRecord[] {
   return rec;
 }
 
-function payslipFor(salary: number, employeeId: string) {
-  const gross = Math.round(salary / 12);
-  const tax = Math.round(gross * 0.1);
-  const pf = Math.round(gross * 0.12);
-  return { employeeId, gross, tax, pf, net: gross - tax - pf };
+function historicalLine(salary:number, employeeId:string) {
+ return {employeeId,...payslipFor(salary)}
 }
 
 const payroll: PayrollRun[] = [
@@ -137,14 +135,14 @@ const payroll: PayrollRun[] = [
     period: "2026-06",
     status: "paid",
     createdAt: "2026-06-28",
-    lines: employees.filter((e) => e.status === "active").map((e) => payslipFor(e.salary, e.id)),
+    lines: employees.filter((e) => e.status === "active").map((e) => historicalLine(e.salary, e.id)),
   },
   {
     id: "p2",
     period: "2026-07",
     status: "approved",
     createdAt: "2026-07-27",
-    lines: employees.filter((e) => e.status === "active").map((e) => payslipFor(e.salary, e.id)),
+    lines: employees.filter((e) => e.status === "active").map((e) => historicalLine(e.salary, e.id)),
   },
 ];
 

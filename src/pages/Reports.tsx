@@ -4,6 +4,7 @@ import { Download, TrendingUp, TrendingDown, Wallet } from "lucide-react";
 import { useData } from "../lib/store";
 import { inr, invoiceTotal } from "../lib/format";
 import { Card, PageHeader } from "../components/ui";
+import AttendanceReportPanel from "../features/attendance/AttendanceReportPanel";
 
 export default function Reports() {
   const { db } = useData();
@@ -12,21 +13,23 @@ export default function Reports() {
     const revenue = db.invoices.filter((i) => i.status === "paid").reduce((s, i) => s + invoiceTotal(i.items, i.taxRate).total, 0);
     const receivable = db.invoices.filter((i) => i.status !== "paid").reduce((s, i) => s + invoiceTotal(i.items, i.taxRate).total, 0);
     const expenses = db.expenses.filter((x) => x.status === "approved").reduce((s, x) => s + x.amount, 0);
-    const payroll = db.payroll[0] ? db.payroll[0].lines.reduce((s, l) => s + l.gross, 0) : 0;
+    const booked = db.payroll.filter(p=>p.status==='approved'||p.status==='paid')
+    const payroll = booked.flatMap(p=>p.lines).reduce((n,l)=>n+Math.round(l.gross*100),0)/100
+    const balance=(status:string)=>booked.filter(p=>p.status===status).flatMap(p=>p.lines).reduce((n,l)=>n+Math.round(l.net*100),0)/100
+    const liability=balance('approved'), paid=balance('paid')
     const totalCost = expenses + payroll;
     const profit = revenue - totalCost;
 
-    const jul = revenue || 5200000;
-    const cost = totalCost || 2800000;
-    const cash = [
-      { m: "Feb", in: Math.round(jul * 0.62), out: Math.round(cost * 0.82) },
-      { m: "Mar", in: Math.round(jul * 0.71), out: Math.round(cost * 0.86) },
-      { m: "Apr", in: Math.round(jul * 0.78), out: Math.round(cost * 0.9) },
-      { m: "May", in: Math.round(jul * 0.86), out: Math.round(cost * 0.93) },
-      { m: "Jun", in: Math.round(jul * 0.93), out: Math.round(cost * 0.97) },
-      { m: "Jul", in: jul, out: cost },
-    ];
-
+    const ledger = new Map<string,{m:string,in:number,out:number}>()
+    const bucket=(date:string)=>{
+      const m=date.slice(0,7)
+      if(!ledger.has(m))ledger.set(m,{m,in:0,out:0})
+      return ledger.get(m)!
+    }
+    for(const i of db.invoices)if(i.status==='paid')bucket(i.issueDate).in+=invoiceTotal(i.items,i.taxRate).total
+    for(const x of db.expenses)if(x.status==='approved')bucket(x.date).out+=x.amount
+    for(const p of booked)if(p.status==='paid')bucket(p.paidAt||p.period).out+=p.lines.reduce((n,l)=>n+Math.round(l.net*100),0)/100
+    const cash=Array.from(ledger.values()).sort((a,b)=>a.m.localeCompare(b.m))
     const budget = db.departments.map((d) => {
       const spend = db.expenses
         .filter((x) => x.status !== "rejected" && db.employees.find((e) => e.id === x.employeeId)?.departmentId === d.id)
@@ -34,7 +37,7 @@ export default function Reports() {
       return { name: d.name.split(" ")[0], spend, budget: 50000 };
     });
 
-    return { revenue, receivable, expenses, payroll, totalCost, profit, cash, budget };
+    return { revenue, receivable, expenses, payroll, liability, paid, totalCost, profit, cash, budget };
   }, [db]);
 
   const exportCSV = () => {
@@ -43,7 +46,8 @@ export default function Reports() {
       ["Revenue (paid)", r.revenue],
       ["Accounts receivable", r.receivable],
       ["Approved expenses", r.expenses],
-      ["Payroll (gross)", r.payroll],
+      ["Payroll expense", r.payroll],
+      ["Outstanding net pay",r.liability],["Recorded net payments",r.paid],
       ["Total cost", r.totalCost],
       ["Net profit", r.profit],
     ];
@@ -74,7 +78,7 @@ export default function Reports() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
-          <h3 className="mb-4 font-bold text-slate-900 dark:text-white">Cash flow</h3>
+          <h3 className="mb-4 font-bold text-slate-900 dark:text-white">Cash flow</h3><p className="text-xs text-slate-500">Paid invoices by issue month, approved expenses by expense month and net payments by recording month. Legacy payments use pay period.</p>
           <ResponsiveContainer width="100%" height={280}>
             <AreaChart data={r.cash}>
               <defs>
@@ -113,12 +117,14 @@ export default function Reports() {
         <table className="w-full text-sm">
           <tbody>
             <tr className="border-b border-slate-100 dark:border-slate-800"><td className="py-3">Revenue (paid invoices)</td><td className="py-3 text-right font-medium text-emerald-600">{inr(r.revenue)}</td></tr>
-            <tr className="border-b border-slate-100 dark:border-slate-800"><td className="py-3">Payroll (gross)</td><td className="py-3 text-right text-rose-500">- {inr(r.payroll)}</td></tr>
+            <tr className="border-b border-slate-100 dark:border-slate-800"><td className="py-3">Payroll expense</td><td className="py-3 text-right text-rose-500">- {inr(r.payroll)}</td></tr>
             <tr className="border-b border-slate-100 dark:border-slate-800"><td className="py-3">Approved expenses</td><td className="py-3 text-right text-rose-500">- {inr(r.expenses)}</td></tr>
             <tr><td className="py-3 text-lg font-bold">Net profit</td><td className={`py-3 text-right text-lg font-bold ${r.profit >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{inr(r.profit)}</td></tr>
           </tbody>
         </table>
       </Card>
+      {db.payrollReports===false?<Card className="mt-6">Payroll is excluded from these totals for your access level.</Card>:<Card className="mt-6"><h3 className="font-bold">Payroll settlement</h3><p className="text-sm">Outstanding net pay {inr(r.liability)} / Recorded net payments {inr(r.paid)}</p><p className="text-xs text-slate-500">Approved and paid runs enter expenses once. Settlement reduces the balance.</p></Card>}
+      <AttendanceReportPanel />
     </div>
   );
 }

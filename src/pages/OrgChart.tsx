@@ -46,11 +46,11 @@ export default function OrgChart() {
   const { db } = useData();
 
   const { roots, reports } = useMemo(() => {
-    const reports: Record<string, Employee[]> = {};
+    const reports: Record<string, Employee[]> = Object.create(null);
     db.employees.forEach((e) => {
       if (e.managerId) (reports[e.managerId] = reports[e.managerId] || []).push(e);
     });
-    const roots = db.employees.filter((e) => !e.managerId);
+    const roots = db.employees.filter((e) => !e.managerId||!db.employees.some(m=>m.id===e.managerId));
     return { roots, reports };
   }, [db.employees]);
 

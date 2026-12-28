@@ -5,8 +5,6 @@ import type {
   Invoice,
   Expense,
   LeaveRequest,
-  PayrollRun,
-  PerformanceReview,
   Activity,
 } from "./types";
 import { makeSeed } from "./seed";
@@ -36,13 +34,8 @@ interface DataContextValue {
   reloadFromApi: () => Promise<void>;
   addActivity: (a: Omit<Activity, "id" | "at">) => void;
   addEmployee: (e: Omit<Employee, "id" | "avatarColor"> & { id?: string }) => Employee;
-  updateEmployee: (id: string, patch: Partial<Employee>) => void;
-  removeEmployee: (id: string) => void;
   addLeave: (l: Omit<LeaveRequest, "id" | "createdAt" | "status">) => void;
   setLeaveStatus: (id: string, status: LeaveRequest["status"], actor: string) => void;
-  addPayroll: (p: PayrollRun) => void;
-  setPayrollStatus: (id: string, status: PayrollRun["status"], actor: string) => void;
-  addReview: (r: Omit<PerformanceReview, "id" | "createdAt">) => void;
   addInvoice: (i: Omit<Invoice, "id">) => void;
   setInvoiceStatus: (id: string, status: Invoice["status"], actor: string) => void;
   removeInvoice: (id: string) => void;
@@ -54,10 +47,12 @@ interface DataContextValue {
 const DataContext = createContext<DataContextValue | null>(null);
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
-  const [db, setDb] = useState<Database>(() => load());
+  const [loading,setLoading]=useState(apiConfigured && Boolean(getToken()));
+  const [db, setDb] = useState<Database>(() => apiConfigured ? {...makeSeed(), employees: [], payroll: []} : load());
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(db));
+    if (!apiConfigured) localStorage.setItem(KEY, JSON.stringify(db));
+    else localStorage.removeItem(KEY);
   }, [db]);
 
   const reloadFromApi = async () => {
@@ -72,7 +67,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   // On first load (and whenever a token already exists), hydrate from the backend.
   useEffect(() => {
-    void reloadFromApi();
+    void reloadFromApi().finally(()=>setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -101,7 +96,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
       addEmployee: (e) => {
         const emp: Employee = { ...e, id: e.id ?? uid("e"), avatarColor: "#6d5ef6" } as Employee;
-        if (apiConfigured) api.put("employees", emp.id, emp);
+        if (apiConfigured) throw Error("Use the employee onboarding API.");
         setDb((d) => {
           const act = makeActivity({
             actor: "Admin",
@@ -113,15 +108,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         });
         return emp;
       },
-      updateEmployee: (id, patch) => {
-        if (apiConfigured) api.patch("employees", id, patch);
-        setDb((d) => ({ ...d, employees: d.employees.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
-      },
-      removeEmployee: (id) => {
-        if (apiConfigured) api.del("employees", id);
-        setDb((d) => ({ ...d, employees: d.employees.filter((e) => e.id !== id) }));
-      },
-
       addLeave: (l) => {
         const req: LeaveRequest = { ...l, id: uid("l"), status: "pending", createdAt: now() };
         if (apiConfigured) api.put("leave", req.id, req);
@@ -141,7 +127,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             employees = d.employees.map((e) => {
               if (e.id !== req.employeeId) return e;
               const next = { ...e, leaveBalance: Math.max(0, e.leaveBalance - req.days) };
-              if (apiConfigured) api.patch("employees", e.id, { leaveBalance: next.leaveBalance });
+
               return next;
             });
           }
@@ -149,35 +135,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           const act = makeActivity({ actor, text: `${status} leave for ${emp?.name ?? "an employee"}`, kind: "hr" });
           syncActivity(act);
           return withActivity({ ...d, employees, leave: d.leave.map((l) => (l.id === id ? { ...l, status } : l)) }, act);
-        });
-      },
-
-      addPayroll: (p) => {
-        if (apiConfigured) api.put("payroll", p.id, p);
-        setDb((d) => {
-          const act = makeActivity({ actor: "System", text: `generated ${p.period} payroll run`, kind: "system" });
-          syncActivity(act);
-          return withActivity({ ...d, payroll: [p, ...d.payroll] }, act);
-        });
-      },
-      setPayrollStatus: (id, status, actor) => {
-        if (apiConfigured) api.put("payroll", id, { id, status });
-        setDb((d) => {
-          const run = d.payroll.find((p) => p.id === id);
-          const act = makeActivity({ actor, text: `${status} payroll ${run?.period ?? ""}`, kind: "finance" });
-          syncActivity(act);
-          return withActivity({ ...d, payroll: d.payroll.map((p) => (p.id === id ? { ...p, status } : p)) }, act);
-        });
-      },
-
-      addReview: (r) => {
-        const rev: PerformanceReview = { ...r, id: uid("r"), createdAt: now() };
-        if (apiConfigured) api.put("reviews", rev.id, rev);
-        setDb((d) => {
-          const emp = d.employees.find((e) => e.id === r.employeeId);
-          const act = makeActivity({ actor: r.reviewer, text: `submitted a review for ${emp?.name ?? "an employee"}`, kind: "hr" });
-          syncActivity(act);
-          return withActivity({ ...d, reviews: [rev, ...d.reviews] }, act);
         });
       },
 
@@ -233,6 +190,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
   }, [db]);
 
+  if(loading)return <div className="p-8">Loading Novora...</div>;
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 

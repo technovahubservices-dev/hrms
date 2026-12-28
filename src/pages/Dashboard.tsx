@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import {PerformanceSummary} from "./Performance";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ResponsiveContainer,
@@ -19,6 +20,7 @@ import { useData } from "../lib/store";
 import { useAuth } from "../lib/auth";
 import { inr, relTime, invoiceTotal } from "../lib/format";
 import { Card, PageHeader, Avatar, StatusBadge, Progress } from "../components/ui";
+import { api, apiConfigured } from "../lib/api";
 
 const PIE_COLORS = ["#6d5ef6", "#12d8b6", "#f59e0b", "#3b82f6", "#ec4899", "#94a3b8"];
 
@@ -49,12 +51,41 @@ export default function Dashboard() {
   const { db } = useData();
   const { user } = useAuth();
   const isEmployee = user?.role === "employee";
+  const [attendance, setAttendance] = useState<{ present:number;absent:number;leave:number;late:number;checkedIn:number;regular:number;overtime:number;departments:Array<{name:string;present:number}>;weekly:Array<{date:string;count:number}> }|null>(null);
+
+  useEffect(()=>{
+    if(!apiConfigured||!user||user.role==="employee")return;
+    let active=true;
+    void api.attendanceGet<any>("/today").then(async today=>{
+      if(!active)return;
+      const weekStart=new Date(Date.parse(`${today.date}T00:00:00Z`)-6*86400000).toISOString().slice(0,10);
+      const week=await api.attendanceGet<{days:Array<{employeeId:string;workDate:string}>}>(`/reports?from=${weekStart}&to=${today.date}`).catch(()=>({days:[]}));
+      if(!active)return;
+      const rows=today.employees||[];
+      const present=rows.filter((item:any)=>item.present).length;
+      const leave=rows.filter((item:any)=>item.onLeave).length;
+      const days=rows.map((item:any)=>item.day).filter(Boolean);
+      const late=days.filter((day:any)=>{const first=day.sessions?.[0]?.checkIn,start=day.shift?.scheduledStart,grace=Number(day.shift?.graceMinutes||0);return first&&start&&new Date(first).getTime()>new Date(start).getTime()+grace*60000;}).length;
+      const departments=new Map<string,{name:string;present:number}>();
+      for(const employee of rows){const dep=db.departments.find(item=>item.id===employee.departmentId)?.name||"Unassigned";const current=departments.get(dep)||{name:dep,present:0};if(employee.present)current.present++;departments.set(dep,current);}
+      const regular=days.reduce((sum:number,day:any)=>sum+Number(day.summary?.regularMs||0),0);
+      const overtime=days.reduce((sum:number,day:any)=>sum+Number(day.summary?.overtimeMs||0),0);
+      const checkedIn=days.reduce((sum:number,day:any)=>sum+(day.sessions||[]).filter((session:any)=>!session.checkOut).length,0);
+      const counts=new Map<string,Set<string>>();
+      for(const day of week.days){if(!counts.has(day.workDate))counts.set(day.workDate,new Set());counts.get(day.workDate)?.add(day.employeeId);}
+      const weekly=[...counts].sort(([a],[b])=>a.localeCompare(b)).map(([date,people])=>({date,count:people.size}));
+      setAttendance({present,absent:today.nonWorking?0:Math.max(0,rows.length-present-leave),leave,late,checkedIn,regular,overtime,departments:[...departments.values()],weekly});
+    }).catch(()=>{if(active)setAttendance(null);});
+    return()=>{active=false;};
+  },[user?.id,user?.role,db.departments]);
 
   const m = useMemo(() => {
-    const headcount = db.employees.filter((e) => e.status !== "inactive").length;
+    const headcount = db.employees.filter((e) => ["active","onboarding","on_leave"].includes(e.status)).length;
     const pendingLeave = db.leave.filter((l) => l.status === "pending").length;
     const pendingExpenses = db.expenses.filter((x) => x.status === "pending").length;
-    const latestPayroll = db.payroll[0];
+    const booked=db.payroll.filter(p=>['approved','paid'].includes(p.status))
+    const latest=booked.map(p=>p.period).sort().pop()
+    const latestPayroll = {lines:booked.filter(p=>p.period===latest).flatMap(p=>p.lines)};
     const monthlyPayroll = latestPayroll ? latestPayroll.lines.reduce((s, l) => s + l.net, 0) : 0;
     const outstanding = db.invoices
       .filter((i) => i.status !== "paid")
@@ -108,6 +139,7 @@ export default function Dashboard() {
     return (
       <div>
         <PageHeader title={`Hi, ${user.name.split(" ")[0]} 👋`} subtitle="Here's your self-service overview." />
+      <PerformanceSummary/>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat icon={CalendarClock} label="Leave balance (days)" value={user.leaveBalance} tone="#6d5ef6" />
           <Stat icon={CalendarClock} label="Leave requests" value={myLeave.length} tone="#12d8b6" />
@@ -157,15 +189,19 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader eyebrow="Overview" title="Dashboard" subtitle="Live view of your people and finances." />
+      <PerformanceSummary/>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Stat icon={Users} label="Headcount" value={m.headcount} tone="#6d5ef6" />
         <Stat icon={CalendarClock} label="Pending leave" value={m.pendingLeave} tone="#12d8b6" />
-        <Stat icon={Wallet} label="Monthly payroll" value={inr(m.monthlyPayroll)} tone="#f59e0b" />
+        <Stat icon={Wallet} label="Monthly payroll" value={db.payrollReports===false?"Private":inr(m.monthlyPayroll)} tone="#f59e0b" />
         <Stat icon={FileText} label="Outstanding" value={inr(m.outstanding)} tone="#ef4444" />
         <Stat icon={Receipt} label="Pending expenses" value={m.pendingExpenses} tone="#3b82f6" />
         <Stat icon={TrendingUp} label="Revenue (paid)" value={inr(m.revenue)} tone="#10b981" />
       </div>
+
+      <Card className="mt-6"><h3 className="mb-3 font-semibold">Workforce status</h3><div className="flex flex-wrap gap-3">{Array.from(new Set(db.employees.map(e=>e.status))).map(status=><span className="chip bg-brand-500/10 text-brand-600 dark:text-brand-300" key={status}>{status==="onboarding"?"Pending onboarding":status.replace("_"," ")} / {db.employees.filter(e=>e.status===status).length}</span>)}<span className="text-sm">New joiners in 30 days / {db.employees.filter(e=>Date.now()>=Date.parse(e.joinDate)&&Date.now()-Date.parse(e.joinDate)<2592000000).length}</span></div></Card>
+      {attendance&&<Card className="mt-6"><div className="mb-4 flex items-center justify-between"><div><h3 className="font-bold text-slate-900 dark:text-white">Today’s attendance</h3><p className="text-sm text-slate-500">Live Novora attendance records · payroll amounts are unchanged</p></div><Link to="/face-attendance" className="btn-ghost">Open attendance</Link></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><div className="rounded-xl bg-slate-50 p-3 dark:bg-white/[.04]"><div className="text-xs text-slate-400">Present / absent</div><strong>{attendance.present} / {attendance.absent}</strong></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-white/[.04]"><div className="text-xs text-slate-400">On leave / late</div><strong>{attendance.leave} / {attendance.late}</strong></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-white/[.04]"><div className="text-xs text-slate-400">Currently checked in</div><strong>{attendance.checkedIn}</strong></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-white/[.04]"><div className="text-xs text-slate-400">Regular / overtime hours</div><strong>{(attendance.regular/3600000).toFixed(1)} / {(attendance.overtime/3600000).toFixed(1)} h</strong></div></div><div className="mt-4 flex flex-wrap gap-2">{attendance.departments.map(item=><span key={item.name} className="chip bg-brand-500/10 text-brand-600 dark:text-brand-300">{item.name}: {item.present} present</span>)}</div>{attendance.weekly.length>0&&<div className="mt-4"><div className="mb-2 text-xs font-semibold uppercase text-slate-400">Weekly attendance trend</div><div className="flex items-end gap-2">{attendance.weekly.map(item=><div key={item.date} className="flex flex-1 flex-col items-center gap-1"><span className="text-xs">{item.count}</span><div className="w-full rounded-t bg-brand-500/70" style={{height:`${Math.max(8,Math.min(80,item.count*8))}px`}}/><span className="text-[10px] text-slate-400">{item.date.slice(5)}</span></div>)}</div></div>}</Card>}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">

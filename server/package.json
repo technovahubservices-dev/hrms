@@ -1,24 +1,29 @@
 {
   "name": "novora-server",
   "version": "1.0.0",
-  "description": "Novora backend — Express + PostgreSQL",
+  "description": "Novora backend — Express + MongoDB/Mongoose",
   "type": "module",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "migrate": "node migrate.js",
+    "migrate": "node setup-mongo.js",
+    "test": "node --test node-tests/*.test.js",
     "seed": "node seed.js",
-    "ensure-db": "node ensureDb.js",
-    "setup": "node ensureDb.js && node migrate.js && node seed.js"
+    "ensure-db": "node setup-mongo.js",
+    "setup": "node setup-mongo.js && node seed.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.24.15",
     "nodemailer": "^9.0.3",
-    "pg": "^8.12.0"
+    "pdf-lib": "^1.17.1",
+    "pdfkit": "^0.21.0",
+    "sharp": "^0.35.6"
   }
 }

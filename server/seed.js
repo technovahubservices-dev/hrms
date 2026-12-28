@@ -1,4 +1,4 @@
-import { pool, q } from "./db.js";
+import { models, connectDatabase, ensureCollectionsAndIndexes, closeDatabase } from "./db.js";
 import { hash } from "./auth.js";
 
 const colors = ["#6d5ef6","#12d8b6","#f59e0b","#ef4444","#3b82f6","#ec4899","#10b981","#8b5cf6","#f97316","#06b6d4"];
@@ -113,30 +113,25 @@ const activity = [
 const J = (v) => JSON.stringify(v);
 
 async function main() {
-  console.log("Seeding Novora database…");
-  await q("truncate notifications, activity_log, expenses, invoices, clients, performance_reviews, payroll_runs, attendance, leave_requests, employees, departments restart identity cascade");
-
-  for (const d of departments) await q("insert into departments (id,name,head_id) values ($1,$2,$3)", [d.id, d.name, d.head]);
-
-  for (const e of employees)
-    await q(
-      `insert into employees (id,name,email,password_hash,role,title,department_id,manager_id,join_date,salary,status,avatar_color,leave_balance,onboarding)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb)`,
-      [e.id, e.name, e.email, hash(e.pw), e.role, e.title, e.dep, e.mgr, e.join, e.salary, e.status,
-       colors[employees.indexOf(e) % colors.length], e.bal, J(onboarding(e.ob))]
-    );
-
-  for (const c of clients) await q("insert into clients (id,name,email) values ($1,$2,$3)", [c.id, c.name, c.email]);
-  for (const i of invoices) await q("insert into invoices (id,number,client_id,issue_date,due_date,tax_rate,status,items) values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)", [i.id, i.number, i.client, i.issue, i.due, i.tax, i.status, J(i.items)]);
-  for (const x of expenses) await q("insert into expenses (id,employee_id,date,category,description,amount,receipt_name,status) values ($1,$2,$3,$4,$5,$6,$7,$8)", [x.id, x.emp, x.date, x.cat, x.desc, x.amt, x.rc, x.status]);
-  for (const l of leave) await q("insert into leave_requests (id,employee_id,type,from_date,to_date,days,reason,status) values ($1,$2,$3,$4,$5,$6,$7,$8)", [l.id, l.emp, l.type, l.from, l.to, l.days, l.reason, l.status]);
-  for (const a of attendance) await q("insert into attendance (id,employee_id,date,clock_in,clock_out,hours) values ($1,$2,$3,$4,$5,$6)", [a.id, a.emp, a.date, a.ci, a.co, a.hrs]);
-  for (const p of payroll) await q("insert into payroll_runs (id,period,status,lines) values ($1,$2,$3,$4::jsonb)", [p.id, p.period, p.status, J(p.lines)]);
-  for (const r of reviews) await q("insert into performance_reviews (id,employee_id,cycle,rating,summary,reviewer,goals) values ($1,$2,$3,$4,$5,$6,$7::jsonb)", [r.id, r.emp, r.cycle, r.rating, r.summary, r.reviewer, J(r.goals)]);
-  for (const a of activity) await q("insert into activity_log (id,actor,text,kind) values ($1,$2,$3,$4)", [a.id, a.actor, a.text, a.kind]);
-
-  console.log(`✓ Seeded ${employees.length} employees, ${invoices.length} invoices, ${expenses.length} expenses.`);
-  console.log("  Logins: admin@novora.app/admin123 · aarav@novora.app/manager123 · rohan@novora.app/employee123");
-  await pool.end();
+  await connectDatabase(); await ensureCollectionsAndIndexes();
+  console.log("Seeding synthetic Novora data into hrms...");
+  const putMany=(model,docs)=>model.bulkWrite(docs.map(doc=>({updateOne:{filter:{id:doc.id},update:{$set:doc},upsert:true}})));
+  await putMany(models.departments,departments.map(d=>({id:d.id,name:d.name,head_id:d.head})));
+  await putMany(models.employees,employees.map((e,i)=>({id:e.id,name:e.name,email:e.email,password_hash:hash(e.pw),role:e.role,title:e.title,department_id:e.dep,manager_id:e.mgr,join_date:e.join,salary:e.salary,status:e.status,avatar_color:colors[i%colors.length],leave_balance:e.bal,onboarding:onboarding(e.ob),created_at:new Date(e.join)})));
+  await putMany(models.clients,clients);
+  await putMany(models.invoices,invoices.map(i=>({id:i.id,number:i.number,client_id:i.client,issue_date:i.issue,due_date:i.due,tax_rate:i.tax,status:i.status,items:i.items,created_at:new Date(i.issue)})));
+  await putMany(models.expenses,expenses.map(x=>({id:x.id,employee_id:x.emp,date:x.date,category:x.cat,description:x.desc,amount:x.amt,receipt_name:x.rc,status:x.status})));
+  await putMany(models.leave_requests,leave.map(l=>({id:l.id,employee_id:l.emp,type:l.type,from_date:l.from,to_date:l.to,days:l.days,reason:l.reason,status:l.status,created_at:new Date()})));
+  await putMany(models.attendance,attendance.map(a=>({id:a.id,employee_id:a.emp,date:a.date,clock_in:a.ci,clock_out:a.co,hours:a.hrs})));
+  await putMany(models.payroll_runs,payroll.map(p=>({id:p.id,period:p.period,status:p.status,lines:p.lines,created_at:new Date()})));
+  await putMany(models.performance_reviews,reviews.map(r=>({id:r.id,employee_id:r.emp,cycle:r.cycle,rating:r.rating,summary:r.summary,reviewer:r.reviewer,goals:r.goals,created_at:new Date()})));
+  await putMany(models.activity_log,activity.map(a=>({id:a.id,at:new Date(),actor:a.actor,text:a.text,kind:a.kind})));
+  await models.attendance_shifts.updateOne({id:"shift-general"},{$set:{id:"shift-general",name:"General",start_time:"09:00",end_time:"18:00",standard_minutes:480,break_minutes:60,grace_minutes:10,overtime_after:"standard",overtime_approval_required:true,active:true,created_at:new Date()}},{upsert:true});
+  await models.attendance_policies.updateOne({id:1},{$set:{id:1,timezone:"Asia/Kolkata",weekly_off_days:[0,6],holidays:[],matching_threshold:.48,verification_expiry_seconds:300,updated_at:new Date()}},{upsert:true});
+  const adminUser=await models.employees.findOne({role:"admin"},{id:1}).lean();
+  await models.attendance_permissions.bulkWrite(["attendance_operate","face_enroll","shift_manage","hr_admin","attendance_correct","overtime_approve","finance_access"].map(permission=>({updateOne:{filter:{employee_id:adminUser.id,permission},update:{$set:{employee_id:adminUser.id,permission,granted_by:adminUser.id}},upsert:true}})));
+  console.log("Seeded "+employees.length+" synthetic employees, "+invoices.length+" invoices, "+expenses.length+" expenses.");
+  console.log("Logins: admin@novora.app/admin123 | aarav@novora.app/manager123 | rohan@novora.app/employee123");
+  await closeDatabase();
 }
-main().catch((e) => { console.error("seed failed:", e.message); process.exit(1); });
+main().catch(async e=>{console.error("seed failed:",e.message);await closeDatabase();process.exit(1);});

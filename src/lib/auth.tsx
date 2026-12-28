@@ -51,10 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             persist(user.id);
             return { ok: true };
           } catch (e: any) {
-            // Network/server down -> fall back to the local demo dataset.
-            const msg = String(e?.message || "");
-            if (/failed to fetch|networkerror|load failed/i.test(msg)) return localLogin(email, password);
-            return { ok: false, error: msg || "Login failed" };
+            return { ok: false, error: String(e?.message || "Novora backend is unavailable.") };
           }
         }
         return localLogin(email, password);
@@ -107,8 +104,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             await reloadFromApi();
             persist(user.id);
             return;
-          } catch {
-            /* fall through to local */
+          } catch (e: any) {
+            throw new Error(String(e?.message || "Novora backend is unavailable."));
           }
         }
         const demo = db.employees.find((e) => e.email === creds.email);

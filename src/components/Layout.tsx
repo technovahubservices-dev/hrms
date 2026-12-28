@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
   Network,
   CalendarClock,
+  ScanFace,
   Wallet,
   Target,
   FileText,
@@ -26,6 +27,7 @@ import { useTheme } from "../lib/theme";
 import { relTime } from "../lib/format";
 import type { Role } from "../lib/types";
 import { Avatar } from "./ui";
+import { api, apiConfigured } from "../lib/api";
 
 interface NavItem {
   to: string;
@@ -37,10 +39,12 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "manager", "employee"], group: "Overview" },
-  { to: "/employees", label: "Employees", icon: Users, roles: ["admin", "manager"], group: "People" },
+  { to: "/employees", label: "Employees", icon: Users, roles: ["admin", "manager","employee"], group: "People" },
+  {to:"/onboarding",label:"Onboarding",icon:Users,roles:["admin","manager","employee"],group:"People"},
   { to: "/org", label: "Org Chart", icon: Network, roles: ["admin", "manager"], group: "People" },
   { to: "/leave", label: "Leave & Attendance", icon: CalendarClock, roles: ["admin", "manager", "employee"], group: "People" },
-  { to: "/payroll", label: "Payroll", icon: Wallet, roles: ["admin", "manager"], group: "People" },
+  { to: "/face-attendance", label: "Face Attendance", icon: ScanFace, roles: ["admin", "manager", "employee"], group: "People" },
+  { to: "/payroll", label: "Payroll", icon: Wallet, roles: ["admin", "manager", "employee"], group: "People" },
   { to: "/performance", label: "Performance", icon: Target, roles: ["admin", "manager", "employee"], group: "People" },
   { to: "/invoices", label: "Invoices", icon: FileText, roles: ["admin", "manager"], group: "Finance" },
   { to: "/expenses", label: "Expenses", icon: Receipt, roles: ["admin", "manager", "employee"], group: "Finance" },
@@ -70,6 +74,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [canOperateAttendance, setCanOperateAttendance] = useState(user?.role === "admin");
   const loc = useLocation();
   const navigate = useNavigate();
 
@@ -99,7 +104,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const { notifications: notifs, unreadCount: notifCount, markRead, markAllRead } = useNotifications();
 
-  const items = NAV.filter((n) => (user ? n.roles.includes(user.role) : false));
+  useEffect(() => {
+    if (!apiConfigured || !user) { setCanOperateAttendance(user?.role === "admin"); return; }
+    let active = true;
+    void api.attendanceGet<{canOperate:boolean}>("/capabilities").then(value => { if (active) setCanOperateAttendance(value.canOperate); }).catch(() => { if (active) setCanOperateAttendance(user.role === "admin"); });
+    return () => { active = false; };
+  }, [user?.id,user?.role]);
+  const items = NAV.filter((n) => (n.to!=="/onboarding"||db.peopleAccess?.includes("onboard")) && (user ? n.roles.includes(user.role) : false) && (n.to !== "/face-attendance" || canOperateAttendance));
   const groups = Array.from(new Set(items.map((i) => i.group)));
 
   const SidebarInner = (

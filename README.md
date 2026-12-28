@@ -1,12 +1,12 @@
 # Novora — HR & Finance on autopilot
 
 A full HR + Finance platform built for **TechnovaHub**: a public marketing site, real sign-up/sign-in,
-role-aware workspace (Admin / Manager / Employee), a live PostgreSQL backend, and a working
+role-aware workspace (Admin / Manager / Employee), a live MongoDB Atlas backend using Mongoose, and a working
 **automation engine** that notifies the right person — in-app and by real email — the moment
 something needs attention.
 
 **Stack:** React + TypeScript + Vite + Tailwind CSS + Recharts + Framer Motion (frontend) ·
-Node + Express + PostgreSQL + JWT auth + Nodemailer (backend) · PWA (Workbox) · Capacitor
+Node + Express + MongoDB/Mongoose + JWT auth + Nodemailer (backend) · PWA (Workbox) · Capacitor
 (iOS/Android) · Vitest.
 
 ---
@@ -58,27 +58,25 @@ interval, configurable via `AUTOMATION_INTERVAL_MINUTES` in `server/.env` (defau
 
 ## 2. Quick start
 
-Requires **Node.js 18+** and **PostgreSQL 14+** running locally.
+Requires Node.js 18+ and the configured MongoDB Atlas database named hrms.
 
-**Backend** (terminal 1):
-```bash
-cd server
-npm install
-cp .env.example .env        # edit DATABASE_URL to match your Postgres
-npm run setup                # creates the DB + tables (migrate) + demo data (seed)
-npm start                    # API on http://localhost:4000
-```
+Backend (terminal 1):
 
-**Frontend** (terminal 2, from the project root):
-```bash
-npm install
-npm run dev                  # http://localhost:5173
-```
+    cd server
+    npm install
+    npm run setup
+    npm start
 
-Open `http://localhost:5173` — you'll land on the marketing page. Click **View live demo** for
-instant access, or **Get started free** to create a real account.
+The private MONGODB_URI in server/.env must select hrms. setup verifies that database target, creates application collections and indexes, and seeds synthetic data. The seed uses deterministic Novora demo IDs and does not clear MongoDB documents. The backend listens at http://localhost:4000.
 
-### Demo logins
+Frontend (terminal 2, from the project root):
+
+    npm install
+    npm run dev
+
+The root .env.local points Vite at http://localhost:4000. Open http://localhost:5173/ and choose View live demo or use the sign-in screen.
+
+### Synthetic demo logins
 
 | Role | Email | Password |
 |------|-------|----------|
@@ -86,12 +84,24 @@ instant access, or **Get started free** to create a real account.
 | Manager | aarav@novora.app | manager123 |
 | Employee | rohan@novora.app | employee123 |
 
-> If the backend isn't running, the app automatically falls back to a local in-browser demo
-> dataset instead of crashing — useful for a quick UI look, but automation/email only run with
-> the real backend up.
+## Local face attendance integration
+
+Face enrollment, verification, shifts, attendance sessions, overtime, corrections, policy, permissions, and audit data are stored through the Mongoose-backed API in hrms. Face descriptors are AES-256-GCM encrypted before storage, and verification sessions are single-use. The initial threshold is 0.48. Liveness has not been verified, so this integration is for synthetic/local testing and needs a spoof-protection and privacy review before production use.
+
+For local setup, server/.env must contain an Atlas URI whose database path is exactly /hrms, plus local JWT and biometric keys. Do not print, commit, or share the URI or keys. The current .env.local configures the frontend API URL. The server checks the Mongo database identity before creating collections or indexes.
+
+In Employees, open a synthetic employee profile to register, replace, or revoke a face template and assign a shift. In Face Attendance, select an employee and perform check-in/check-out. In Settings, manage shifts, Asia/Kolkata weekly offs and holidays, permissions, and audit logs. Overtime approvals appear in Reports; eligible approved overtime feeds payroll using configured rates. See the [payroll acceptance guide](PAYROLL.md).
+
+Run local checks:
+
+    npm run build
+    npm test
+    cd server
+    npm test
+
+If the backend is not reachable, login reports the API error instead of silently switching to browser-only demo data. Keep both local processes running while using the app. The root app URL is http://localhost:5173/; the API health URL is http://localhost:4000/api/health.
 
 ---
-
 ## 3. Turning on real email
 
 By default the automation engine only shows notifications in-app. To also send real emails, add
@@ -145,16 +155,16 @@ src/
   pages/        Landing, Login, Signup, Dashboard, Employees, OrgChart, Leave,
                 Payroll, Performance, Invoices, Expenses, Reports, Settings
   components/   Layout (sidebar + topbar + live search + notifications), shared UI kit
-  lib/          auth, store (API + local-demo fallback), api client, notifications hook,
+  lib/          auth, store, API client, notifications hook,
                 theme, calc (+ tests), format, types
 
 server/
   index.js      Express app — REST API, auth, notification endpoints
-  schema.sql    PostgreSQL schema (source of truth — `npm run setup` applies it fresh)
+  db.js         Mongoose models, hrms database guard, collection and index setup
   notify.js     notify()/notifyRole() — writes a notification row + sends email
   mailer.js     Nodemailer wrapper (no-ops gracefully without SMTP config)
   scheduler.js  Interval-based checks: overdue invoices, stale onboarding
-  migrate.js / seed.js / ensureDb.js   setup pipeline (`npm run setup`)
+  setup-mongo.js / seed.js   collection/index creation and synthetic data seed
 ```
 
 ---

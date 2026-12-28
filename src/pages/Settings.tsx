@@ -1,8 +1,12 @@
+import {Link} from "react-router-dom";
+import {PeopleSettings} from "./Employees";
 import { useData } from "../lib/store";
 import { useAuth } from "../lib/auth";
 import { useTheme } from "../lib/theme";
 import { Card, PageHeader, Avatar, Badge } from "../components/ui";
 import { RotateCcw, Moon, Sun, ShieldCheck, UserCog, User } from "lucide-react";
+import { apiConfigured } from "../lib/api";
+import AttendanceSettings from "../features/attendance/AttendanceSettings";
 
 export default function SettingsPage() {
   const { resetDemo } = useData();
@@ -14,7 +18,8 @@ export default function SettingsPage() {
     <div>
       <PageHeader title="Settings" subtitle="Your profile, appearance and workspace." />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {user.role==="admin"&&apiConfigured&&<><Card className="mt-5"><h2 className="font-bold">Performance Management</h2><div className="mt-3 flex flex-wrap gap-2"><Link className="btn-primary" to="/performance?tab=7">Scoring and permissions</Link><Link className="btn-ghost" to="/performance?tab=5">Review cycles</Link><Link className="btn-ghost" to="/performance?tab=3">KPIs and templates</Link></div></Card><PeopleSettings/></>}
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <h3 className="mb-4 font-bold text-slate-900 dark:text-white">Profile</h3>
           <div className="flex items-center gap-4">
@@ -40,10 +45,11 @@ export default function SettingsPage() {
 
           <h3 className="mb-3 mt-6 font-bold text-slate-900 dark:text-white">Workspace</h3>
           <button
+            disabled={apiConfigured}
             onClick={() => { if (confirm("Reset all data back to the demo seed? This clears your changes.")) resetDemo(); }}
-            className="btn-ghost w-full justify-between text-rose-600"
+            className="btn-ghost w-full justify-between text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span>Reset demo data</span>
+            <span>{apiConfigured ? "Demo reset disabled in live backend mode" : "Reset demo data"}</span>
             <RotateCcw size={16} />
           </button>
         </Card>
@@ -66,6 +72,7 @@ export default function SettingsPage() {
           </div>
         </div>
       </Card>
+      {user.role === "admin" && <AttendanceSettings />}
     </div>
   );
 }
