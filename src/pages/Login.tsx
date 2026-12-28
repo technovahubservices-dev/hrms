@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ShieldCheck, UserCog, User, ArrowLeft, Sparkles } from "lucide-react";
 import { useAuth } from "../lib/auth";
+import PoweredBy from "../components/PoweredBy";
 
 export default function Login() {
   const { login, loginAs } = useAuth();
@@ -52,15 +53,15 @@ export default function Login() {
       </div>
 
       {/* Right form */}
-      <div className="relative flex w-full items-center justify-center p-6 lg:w-1/2">
-        <Link to="/" className="absolute left-6 top-6 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-500 dark:text-slate-400">
+      <div className="flex w-full min-w-0 flex-col lg:w-1/2">
+        <Link to="/" className="m-6 flex items-center gap-1.5 self-start text-sm font-medium text-slate-500 hover:text-brand-500 dark:text-slate-400">
           <ArrowLeft size={15} /> Back to home
         </Link>
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-sm"
+          className="mx-auto my-auto w-[calc(100%-3rem)] max-w-sm"
         >
           <div className="mb-6 lg:hidden">
             <div className="flex items-center gap-2">
@@ -114,6 +115,9 @@ export default function Login() {
             <Link to="/signup" className="font-semibold text-brand-500 hover:underline">Create an account</Link>
           </p>
         </motion.div>
+        <div className="pt-6">
+          <PoweredBy />
+        </div>
       </div>
     </div>
   );

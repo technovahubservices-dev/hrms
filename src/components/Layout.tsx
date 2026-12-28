@@ -27,6 +27,7 @@ import { useTheme } from "../lib/theme";
 import { relTime } from "../lib/format";
 import type { Role } from "../lib/types";
 import { Avatar } from "./ui";
+import PoweredBy from "./PoweredBy";
 import { api, apiConfigured } from "../lib/api";
 
 interface NavItem {
@@ -299,6 +300,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <main key={loc.pathname} className="animate-fade-up mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
           {children}
         </main>
+        <PoweredBy />
       </div>
     </div>
   );
