@@ -1,9 +1,20 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
-export default defineConfig({
+const normalizeBasePath = (value: string | undefined) => {
+  if (!value || value === "/") return "/";
+  const path = value.startsWith("/") ? value : `/${value}`;
+  return `${path.replace(/\/+$/, "")}/`;
+};
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  const base = normalizeBasePath(env.VITE_BASE_PATH);
+
+  return {
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -17,11 +28,12 @@ export default defineConfig({
         background_color: "#080711",
         display: "standalone",
         orientation: "portrait",
-        start_url: "/",
+        start_url: base,
+        scope: base,
         icons: [
-          { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: `${base}icon-192.png`, sizes: "192x192", type: "image/png" },
+          { src: `${base}icon-512.png`, sizes: "512x512", type: "image/png" },
+          { src: `${base}icon-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
     }),
@@ -31,4 +43,5 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
   },
+  };
 });

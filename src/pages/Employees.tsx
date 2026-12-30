@@ -1,6 +1,6 @@
 import {PerformanceSummary} from "./Performance";
 ﻿import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Users,
   UserPlus,
@@ -23,8 +23,7 @@ import { useData } from "../lib/store";
 import FaceEnrollmentPanel from "../features/attendance/FaceEnrollmentPanel";
 import { Salary } from "./Payroll";
 
-const base =
-  import.meta.env.VITE_API_URL?.replace(/\/$/, "") + "/api/employees";
+const base = `${import.meta.env.VITE_API_URL?.replace(/\/$/, "") || ""}/api/employees`;
 const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
     new Date(),
@@ -272,6 +271,7 @@ function usePeople() {
 }
 export default function Employees({ wizard = false }) {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const id = params.get("id") || "",
     tab = Number(params.get("tab") || 0),
     adding = params.has("new");
@@ -374,8 +374,7 @@ export default function Employees({ wizard = false }) {
           onChange={(ev) => {
             const v = ev.target.value;
             if (v === "wizard")
-              window.location.href =
-                "/onboarding?id=" + encodeURIComponent(x.id);
+              navigate("/onboarding?id=" + encodeURIComponent(x.id));
             else go(x.id, Number(v));
           }}
         >

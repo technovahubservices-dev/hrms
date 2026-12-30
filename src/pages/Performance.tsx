@@ -73,7 +73,7 @@ const tabs = [
   "Performance Settings",
 ];
 const api = "/api/performance";
-const base = import.meta.env.VITE_API_URL?.replace(/\/$/, "") + api;
+const base = `${import.meta.env.VITE_API_URL?.replace(/\/$/, "") || ""}${api}`;
 const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
     new Date(),

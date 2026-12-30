@@ -1,6 +1,6 @@
 import ProductLogo from "./ProductLogo";
 import React, { useEffect, useMemo, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
@@ -104,7 +104,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const SidebarInner = (
     <div className="flex h-full flex-col gap-6 p-4">
       <div className="flex justify-center pt-2">
-        <ProductLogo />
+        <Link to="/" aria-label="HRNova home">
+          <ProductLogo />
+        </Link>
       </div>
       <nav className="flex-1 space-y-5 overflow-y-auto">
         {groups.map((g) => (

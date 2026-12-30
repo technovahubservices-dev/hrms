@@ -58,6 +58,8 @@ const NAV_LINKS = [
   { href: "#faq", label: "FAQ" },
 ];
 
+const landingHashHref = (hash: string) => `${import.meta.env.BASE_URL}${hash}`;
+
 const FEATURES = [
   {
     icon: Users,
@@ -115,15 +117,15 @@ function Navbar({ mobileOpen, setMobileOpen }: { mobileOpen: boolean; setMobileO
   return (
     <header className="glass sticky top-0 z-50 shadow-soft">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <a href="#top" className="min-w-0 max-w-[156px]">
+        <Link to="/#top" className="min-w-0 max-w-[156px]" aria-label="HRNova home">
           <ProductLogo />
-        </a>
+        </Link>
 
         <nav className="ml-6 hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((l) => (
             <a
               key={l.href}
-              href={l.href}
+              href={landingHashHref(l.href)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
             >
               {l.label}
@@ -160,7 +162,7 @@ function Navbar({ mobileOpen, setMobileOpen }: { mobileOpen: boolean; setMobileO
             {NAV_LINKS.map((l) => (
               <a
                 key={l.href}
-                href={l.href}
+                href={landingHashHref(l.href)}
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.06]"
               >
@@ -452,15 +454,15 @@ export default function Landing() {
             <div>
               <div className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Product</div>
               <div className="flex flex-col gap-2 text-sm text-slate-500 dark:text-slate-400">
-                <a href="#product" className="hover:text-brand-500">Features</a>
-                <a href="#modules" className="hover:text-brand-500">Modules</a>
-                <a href="#workflow" className="hover:text-brand-500">How it works</a>
+                <a href={landingHashHref("#product")} className="hover:text-brand-500">Features</a>
+                <a href={landingHashHref("#modules")} className="hover:text-brand-500">Modules</a>
+                <a href={landingHashHref("#workflow")} className="hover:text-brand-500">How it works</a>
               </div>
             </div>
             <div>
               <div className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Company</div>
               <div className="flex flex-col gap-2 text-sm text-slate-500 dark:text-slate-400">
-                <a href="#faq" className="hover:text-brand-500">FAQ</a>
+                <a href={landingHashHref("#faq")} className="hover:text-brand-500">FAQ</a>
                 <Link to="/login" className="hover:text-brand-500">Sign in</Link>
               </div>
             </div>
