@@ -2,7 +2,7 @@ import ProductLogo from "../components/ProductLogo";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ShieldCheck, UserCog, User, ArrowLeft, Sparkles } from "lucide-react";
+import { ShieldCheck, UserCog, User, Sparkles } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import PoweredBy from "../components/PoweredBy";
 
@@ -54,9 +54,6 @@ export default function Login() {
 
       {/* Right form */}
       <div className="flex w-full min-w-0 flex-col lg:w-1/2">
-        <Link to="/" className="m-6 flex items-center gap-1.5 self-start text-sm font-medium text-slate-500 hover:text-brand-500 dark:text-slate-400">
-          <ArrowLeft size={15} /> Back to home
-        </Link>
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
